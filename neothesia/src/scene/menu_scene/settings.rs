@@ -180,7 +180,7 @@ fn segmented_control(
     clicked
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq)]
 enum RangeKnob {
     Min,
     Max,
@@ -209,13 +209,13 @@ fn range_slider(
     let to_value = |px: f32| (1.0 + (px / w).clamp(0.0, 1.0) * 99.0).round() as u8;
 
     // Make whole row height clickable, small knobs are hard to grab otherwise
-    let event = nuon::click_area(id.to_string())
+    let event = nuon::click_area(id)
         .pos(x - knob_r, 0.0)
         .size(w + knob_r * 2.0, row_h)
         .build(ui);
     let pointer_x = event.local_pos().x - knob_r;
 
-    let state = ui.data::<RangeSliderState>(nuon::Id::hash(id));
+    let state = ui.data::<RangeSliderState>(id);
 
     if event.is_press_start() {
         let (min_x, max_x) = (to_x(min), to_x(max));
@@ -263,12 +263,9 @@ fn range_slider(
         .build(ui);
 
     // Knobs
-    let hovered = event.is_hovered();
     for (knob, knob_x) in [(RangeKnob::Min, min_x), (RangeKnob::Max, max_x)] {
         let color = if dragging == Some(knob) {
             [255, 255, 255]
-        } else if hovered {
-            [235, 232, 242]
         } else {
             [210, 205, 222]
         };

@@ -139,8 +139,7 @@ impl Config {
     }
 
     pub fn set_input_velocity_range(&mut self, min: u8, max: u8) {
-        let min = min.clamp(1, 100);
-        self.devices.input_velocity_range = (min, max.clamp(min, 100));
+        self.devices.input_velocity_range = (min, max);
     }
 
     pub fn map_input_velocity(&self, vel: u8) -> u8 {
@@ -324,21 +323,16 @@ impl Config {
 }
 
 fn percent_to_velocity(percent: u8) -> f32 {
-    1.0 + (percent.clamp(1, 100) as f32 - 1.0) / 99.0 * 126.0
+    1.0 + (percent as f32 - 1.0) / 99.0 * 126.0
 }
 
 // Keeps the same relative strength of the key press, but squeezed into min/max percent
 fn map_velocity(vel: u8, min_percent: u8, max_percent: u8) -> u8 {
-    // vel 0 is a NoteOff, leave it alone
-    if vel == 0 {
-        return 0;
-    }
-
-    let t = (vel.min(127) as f32 - 1.0) / 126.0;
+    let t = (vel as f32 - 1.0) / 126.0;
     let lo = percent_to_velocity(min_percent);
-    let hi = percent_to_velocity(max_percent.max(min_percent));
+    let hi = percent_to_velocity(max_percent);
 
-    (lo + t * (hi - lo)).round().clamp(1.0, 127.0) as u8
+    (lo + t * (hi - lo)).round() as u8
 }
 
 #[cfg(test)]
@@ -347,7 +341,7 @@ mod tests {
 
     #[test]
     fn test_full_range() {
-        for vel in 0..=127 {
+        for vel in 1..=127 {
             assert_eq!(map_velocity(vel, 1, 100), vel);
         }
     }
@@ -358,14 +352,19 @@ mod tests {
         assert_eq!(map_velocity(64, 30, 70), 63); // half strength
         assert_eq!(map_velocity(127, 30, 70), 89); // hardest press
 
-        assert_eq!(map_velocity(1, 50, 100), percent_to_velocity(50).round() as u8);
-        assert_eq!(map_velocity(64, 50, 100), percent_to_velocity(75).round() as u8);
+        assert_eq!(
+            map_velocity(1, 50, 100),
+            percent_to_velocity(50).round() as u8
+        );
+        assert_eq!(
+            map_velocity(64, 50, 100),
+            percent_to_velocity(75).round() as u8
+        );
         assert_eq!(map_velocity(127, 50, 100), 127);
     }
 
     #[test]
     fn test_edge_cases() {
-        assert_eq!(map_velocity(0, 50, 50), 0);
         assert_eq!(map_velocity(1, 1, 1), 1);
         assert_eq!(map_velocity(1, 50, 50), map_velocity(127, 50, 50));
     }

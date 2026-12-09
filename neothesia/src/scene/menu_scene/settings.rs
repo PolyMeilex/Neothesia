@@ -180,6 +180,112 @@ fn segmented_control(
     clicked
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RangeKnob {
+    Min,
+    Max,
+}
+
+#[derive(Default)]
+struct RangeSliderState {
+    dragging: Option<RangeKnob>,
+}
+
+// Two knobs on a single track, they can touch but not cross
+fn range_slider(
+    ui: &mut nuon::Ui,
+    id: &str,
+    row_w: f32,
+    row_h: f32,
+    (min, max): (u8, u8),
+) -> Option<(u8, u8)> {
+    let w = 240.0;
+    let track_h = 6.0;
+    let knob_r = 9.0;
+    let x = row_w - w - knob_r;
+    let track_y = nuon::center_y(row_h, track_h);
+
+    let to_x = |v: u8| (v.clamp(1, 100) - 1) as f32 / 99.0 * w;
+    let to_value = |px: f32| (1.0 + (px / w).clamp(0.0, 1.0) * 99.0).round() as u8;
+
+    // Make whole row height clickable, small knobs are hard to grab otherwise
+    let event = nuon::click_area(id.to_string())
+        .pos(x - knob_r, 0.0)
+        .size(w + knob_r * 2.0, row_h)
+        .build(ui);
+    let pointer_x = event.local_pos().x - knob_r;
+
+    let state = ui.data::<RangeSliderState>(nuon::Id::hash(id));
+
+    if event.is_press_start() {
+        let (min_x, max_x) = (to_x(min), to_x(max));
+        // Pick the closest knob, if they overlap use the side that was clicked
+        state.dragging = Some(
+            if (pointer_x - min_x).abs() < (pointer_x - max_x).abs()
+                || (min == max && pointer_x < min_x)
+            {
+                RangeKnob::Min
+            } else {
+                RangeKnob::Max
+            },
+        );
+    }
+
+    let mut new = (min, max);
+    if event.is_pressed() || event.is_press_end() {
+        let value = to_value(pointer_x);
+        match state.dragging {
+            Some(RangeKnob::Min) => new.0 = value.min(max),
+            Some(RangeKnob::Max) => new.1 = value.max(min),
+            None => {}
+        }
+    }
+    let dragging = state.dragging;
+    if !event.is_pressed() {
+        state.dragging = None;
+    }
+
+    // Track
+    nuon::quad()
+        .pos(x, track_y)
+        .size(w, track_h)
+        .color([12, 12, 14])
+        .border_radius([track_h / 2.0; 4])
+        .build(ui);
+
+    // Selected range
+    let (min_x, max_x) = (to_x(new.0), to_x(new.1));
+    nuon::quad()
+        .pos(x + min_x, track_y)
+        .size((max_x - min_x).max(track_h), track_h)
+        .color([122, 104, 168])
+        .border_radius([track_h / 2.0; 4])
+        .build(ui);
+
+    // Knobs
+    let hovered = event.is_hovered();
+    for (knob, knob_x) in [(RangeKnob::Min, min_x), (RangeKnob::Max, max_x)] {
+        let color = if dragging == Some(knob) {
+            [255, 255, 255]
+        } else if hovered {
+            [235, 232, 242]
+        } else {
+            [210, 205, 222]
+        };
+
+        nuon::quad()
+            .pos(x + knob_x - knob_r, nuon::center_y(row_h, knob_r * 2.0))
+            .size(knob_r * 2.0, knob_r * 2.0)
+            .color(color)
+            .border_color([74, 68, 88])
+            .border_width(2.0)
+            .border_radius([knob_r; 4])
+            .build(ui);
+    }
+
+    (new != (min, max)).then_some(new)
+}
+
 fn button() -> nuon::Button {
     nuon::button()
         .color([74, 68, 88])
@@ -523,7 +629,7 @@ impl super::MenuScene {
         ctx: &mut Context,
         ui: &mut nuon::Ui,
         rows: &dyn Fn(&mut nuon::Ui, nuon::SettingsRow<'_>),
-        _spacer: &dyn Fn(&mut nuon::Ui),
+        spacer: &dyn Fn(&mut nuon::Ui),
     ) {
         let selected = self
             .state
@@ -542,6 +648,21 @@ impl super::MenuScene {
             ctx.config.set_input(Some(&input));
             self.state.selected_input = Some(input);
         }
+
+        spacer(ui);
+
+        let (min, max) = ctx.config.input_velocity_range();
+        nuon::settings_row()
+            .title(locals::settings::velocity_range())
+            .subtitle(locals::settings::velocity_range_subtitle(min, max))
+            .body(|ui, row_w, row_h| {
+                if let Some((min, max)) =
+                    range_slider(ui, "input-velocity-range", row_w, row_h, (min, max))
+                {
+                    ctx.config.set_input_velocity_range(min, max);
+                }
+            })
+            .build(ui, rows);
     }
 
     fn settings_keyboard_size_row(

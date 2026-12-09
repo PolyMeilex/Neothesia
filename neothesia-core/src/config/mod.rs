@@ -132,6 +132,22 @@ impl Config {
         self.devices.separate_channels
     }
 
+    pub fn input_velocity_range(&self) -> (u8, u8) {
+        let (min, max) = self.devices.input_velocity_range;
+        let min = min.clamp(1, 100);
+        (min, max.clamp(min, 100))
+    }
+
+    pub fn set_input_velocity_range(&mut self, min: u8, max: u8) {
+        let min = min.clamp(1, 100);
+        self.devices.input_velocity_range = (min, max.clamp(min, 100));
+    }
+
+    pub fn map_input_velocity(&self, vel: u8) -> u8 {
+        let (min, max) = self.input_velocity_range();
+        map_velocity(vel, min, max)
+    }
+
     pub fn vertical_guidelines(&self) -> bool {
         self.appearance.vertical_guidelines
     }
@@ -304,5 +320,53 @@ impl Config {
             std::fs::create_dir_all(path.parent().unwrap()).ok();
             std::fs::write(path, s).ok();
         }
+    }
+}
+
+fn percent_to_velocity(percent: u8) -> f32 {
+    1.0 + (percent.clamp(1, 100) as f32 - 1.0) / 99.0 * 126.0
+}
+
+// Keeps the same relative strength of the key press, but squeezed into min/max percent
+fn map_velocity(vel: u8, min_percent: u8, max_percent: u8) -> u8 {
+    // vel 0 is a NoteOff, leave it alone
+    if vel == 0 {
+        return 0;
+    }
+
+    let t = (vel.min(127) as f32 - 1.0) / 126.0;
+    let lo = percent_to_velocity(min_percent);
+    let hi = percent_to_velocity(max_percent.max(min_percent));
+
+    (lo + t * (hi - lo)).round().clamp(1.0, 127.0) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_full_range() {
+        for vel in 0..=127 {
+            assert_eq!(map_velocity(vel, 1, 100), vel);
+        }
+    }
+
+    #[test]
+    fn test_custom_range() {
+        assert_eq!(map_velocity(1, 30, 70), 38); // softest press
+        assert_eq!(map_velocity(64, 30, 70), 63); // half strength
+        assert_eq!(map_velocity(127, 30, 70), 89); // hardest press
+
+        assert_eq!(map_velocity(1, 50, 100), percent_to_velocity(50).round() as u8);
+        assert_eq!(map_velocity(64, 50, 100), percent_to_velocity(75).round() as u8);
+        assert_eq!(map_velocity(127, 50, 100), 127);
+    }
+
+    #[test]
+    fn test_edge_cases() {
+        assert_eq!(map_velocity(0, 50, 50), 0);
+        assert_eq!(map_velocity(1, 1, 1), 1);
+        assert_eq!(map_velocity(1, 50, 50), map_velocity(127, 50, 50));
     }
 }

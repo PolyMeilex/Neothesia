@@ -139,6 +139,9 @@ pub struct DevicesConfigV1 {
 
     #[serde(default = "default_separate_channels")]
     pub separate_channels: bool,
+
+    #[serde(default = "default_input_velocity_range")]
+    pub input_velocity_range: (u8, u8),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -152,6 +155,7 @@ impl Default for DevicesConfig {
             output: default_output(),
             input: None,
             separate_channels: default_separate_channels(),
+            input_velocity_range: default_input_velocity_range(),
         })
     }
 }
@@ -288,6 +292,10 @@ fn default_glow() -> bool {
 
 fn default_separate_channels() -> bool {
     false
+}
+
+fn default_input_velocity_range() -> (u8, u8) {
+    (1, 100)
 }
 
 fn default_color_schema() -> Vec<ColorSchemaV1> {

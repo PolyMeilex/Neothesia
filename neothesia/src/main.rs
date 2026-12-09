@@ -157,7 +157,17 @@ impl Neothesia {
                 let to = menu_scene::MenuScene::new(&mut self.context, song);
                 self.game_scene = Box::new(to);
             }
-            NeothesiaEvent::MidiInput { channel, message } => {
+            NeothesiaEvent::MidiInput {
+                channel,
+                mut message,
+            } => {
+                // Apply user velocity range
+                if let MidiMessage::NoteOn { vel, .. } = &mut message
+                    && vel.as_int() > 0
+                {
+                    *vel = self.context.config.map_input_velocity(vel.as_int()).into();
+                }
+
                 self.game_scene
                     .midi_event(&mut self.context, channel, &message);
             }

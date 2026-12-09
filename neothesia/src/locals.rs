@@ -379,6 +379,22 @@ pub mod settings {
         }
     }
 
+    pub fn velocity_range() -> String {
+        match LOCAL.as_str() {
+            "pl" => "Zakres siły nacisku".into(),
+            "de" => "Anschlagstärke-Bereich".into(),
+            _ => "Velocity Range".into(),
+        }
+    }
+
+    pub fn velocity_range_subtitle(min: u8, max: u8) -> String {
+        match LOCAL.as_str() {
+            "pl" => format!("Najciszej {min}%, najgłośniej {max}%"),
+            "de" => format!("Leiseste {min}%, lauteste {max}%"),
+            _ => format!("Softest {min}%, hardest {max}%"),
+        }
+    }
+
     pub fn separate_channels() -> String {
         match LOCAL.as_str() {
             "pl" => "Oddzielne kanały".into(),

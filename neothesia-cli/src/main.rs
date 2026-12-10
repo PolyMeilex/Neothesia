@@ -295,6 +295,7 @@ fn main() {
         view_formats: &[wgpu::TextureFormat::Bgra8UnormSrgb],
         usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::RENDER_ATTACHMENT,
         label: None,
+        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
     };
     let texture = recorder.gpu.device.create_texture(&texture_desc);
     let view = &texture.create_view(&wgpu::TextureViewDescriptor {
@@ -307,6 +308,7 @@ fn main() {
         base_array_layer: 0,
         array_layer_count: None,
         usage: None,
+        swizzle: wgpu::TextureComponentSwizzle::default(),
     });
 
     let u32_size = std::mem::size_of::<u32>() as u32;

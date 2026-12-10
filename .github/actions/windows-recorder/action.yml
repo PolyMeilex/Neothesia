@@ -26,7 +26,14 @@ runs:
     - name: Build Ubuntu Release
       shell: bash
       run: cargo build --release -p neothesia-cli
+    - name: Package with ffmpeg DLLs
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force dist | Out-Null
+        Copy-Item target/release/neothesia-cli.exe dist/
+        Copy-Item "$env:FFMPEG_DIR/bin/*.dll" dist/
+        Compress-Archive -Path dist/* -DestinationPath neothesia-cli-windows.zip -Force
     - uses: actions/upload-artifact@v7
       with:
         name: windows-recorder-artifact
-        path: target/release/neothesia-cli.exe
+        path: neothesia-cli-windows.zip

@@ -60,7 +60,7 @@ jobs:
       - id: Build
         uses: ./.github/actions/windows-recorder
       - name: ls
-        run: ls -l target/release/neothesia-cli.exe
+        run: ls -l neothesia-cli-windows.zip
 
   build_macos:
     runs-on: macos-latest

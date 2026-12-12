@@ -80,7 +80,7 @@ impl TextLayout {
 
         let mut buffer = Buffer::new(font_system, Metrics::new(self.size, self.size));
         buffer.set_size(Some(f32::MAX), Some(f32::MAX));
-        buffer.set_rich_text(self.spans(&attrs), &attrs, Shaping::Basic, None);
+        buffer.set_rich_text(self.spans(&attrs), &attrs, Shaping::Advanced, None);
         buffer.shape_until_scroll(font_system, false);
         buffer
     }

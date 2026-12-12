@@ -156,7 +156,7 @@ impl TextRenderer {
         buffer.set_text(
             text,
             &glyphon::Attrs::new().family(glyphon::Family::SansSerif),
-            glyphon::Shaping::Basic,
+            glyphon::Shaping::Advanced,
             None,
         );
         buffer.shape_until_scroll(font_system, false);

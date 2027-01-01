@@ -1,5 +1,9 @@
 name: Windows
 description: Build Windows builds
+inputs:
+  artifact-name:
+    description: Name of the uploaded artifact
+    default: windows-artifact
 runs:
   using: "composite"
   steps:
@@ -10,5 +14,5 @@ runs:
       run: cargo build --release
     - uses: actions/upload-artifact@v7
       with:
-        name: windows-artifact
+        name: ${{ inputs.artifact-name }}
         path: target/release/neothesia.exe

@@ -55,6 +55,23 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload ${{github.ref_name}} neothesia.exe
 
+  build_windows_arm64:
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v7
+      - id: Build
+        uses: ./.github/actions/windows
+        with:
+          artifact-name: windows-arm64-artifact
+      - name: ls
+        run: ls -l target/release/neothesia.exe
+      - name: Rename
+        run: Move-Item -Path target/release/neothesia.exe -Destination neothesia-arm64.exe
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload ${{github.ref_name}} neothesia-arm64.exe
+
   build_windows_recorder:
     runs-on: windows-latest
 
